@@ -9,8 +9,7 @@ class DebtorController extends Controller
 {
     public function index(): View
     {
-        $debtors = Debtor::query()
-            ->orderBy('lname')
+        $debtors = Debtor::orderBy('lname')
             ->orderBy('fname')
             ->orderBy('id')
             ->paginate(25);
@@ -20,6 +19,6 @@ class DebtorController extends Controller
 
     public function show(Debtor $debtor): View
     {
-        return view('debtors.show');
+        return view('debtors.show', compact('debtor'));
     }
 }
