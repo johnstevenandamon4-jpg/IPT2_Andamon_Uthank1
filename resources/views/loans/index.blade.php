@@ -7,6 +7,26 @@
             </p>
         </div>
 
+        <form method="GET" action="{{ route('loans.index') }}" class="flex flex-wrap items-end justify-end gap-3">
+            <div class="flex flex-col gap-1">
+                <label for="type" class="text-sm font-medium text-stone-700 dark:text-stone-300">Filter by type</label>
+                <select id="type" name="type"
+                    class="rounded-md border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100">
+                    <option value="">All types</option>
+                    @foreach ($loanTypes as $value => $label)
+                        <option value="{{ $value }}" @selected($type === $value)>{{ $label }}</option>
+                    @endforeach
+                </select>
+                @error('type')
+                    <p class="text-sm text-red-600 dark:text-red-400">{{ $message }}</p>
+                @enderror
+            </div>
+            <button type="submit"
+                class="rounded-md bg-teal-700 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500">
+                Apply
+            </button>
+        </form>
+
         <div class="overflow-x-auto rounded-xl border border-stone-200 bg-white dark:border-stone-800 dark:bg-stone-900">
             <table class="w-full whitespace-nowrap text-left text-sm">
                 <caption class="sr-only">Loan directory</caption>

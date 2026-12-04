@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
@@ -29,6 +30,43 @@ class LoanControllerTest extends TestCase
             ->assertSeeText('12')
             ->assertSeeText('₱12,000.00')
             ->assertSee(route('loans.show', $loanId));
+    }
+
+    public function test_guests_can_filter_loans_by_type(): void
+    {
+        $this->withoutVite();
+        $debtorId = $this->insertDebtor();
+        $monthlyLoanId = $this->insertLoan($debtorId);
+        $this->insertLoan($debtorId, 'weekly');
+
+        $this->get(route('loans.index', ['type' => 'monthly']))
+            ->assertOk()
+            ->assertSeeText('Filter by type')
+            ->assertSeeText('Apply')
+            ->assertSee('value="monthly" selected', false)
+            ->assertViewHas('loans', fn (LengthAwarePaginator $loans): bool => $loans->total() === 1
+                && $loans->first()->id === $monthlyLoanId
+                && $loans->first()->type === 'monthly');
+    }
+
+    public function test_the_loan_type_filter_is_preserved_in_pagination_links(): void
+    {
+        $this->withoutVite();
+        $debtorId = $this->insertDebtor();
+        $monthlyLoanIds = [];
+
+        for ($number = 1; $number <= 26; $number++) {
+            $monthlyLoanIds[] = $this->insertLoan($debtorId);
+        }
+
+        $this->insertLoan($debtorId, 'weekly');
+
+        $this->get(route('loans.index', ['type' => 'monthly', 'page' => 2]))
+            ->assertOk()
+            ->assertSee('type=monthly')
+            ->assertViewHas('loans', fn (LengthAwarePaginator $loans): bool => $loans->total() === 26
+                && $loans->currentPage() === 2
+                && $loans->first()->id === $monthlyLoanIds[25]);
     }
 
     public function test_guests_can_view_loan_details_and_only_its_allocated_payments(): void
@@ -96,11 +134,11 @@ class LoanControllerTest extends TestCase
         ]);
     }
 
-    private function insertLoan(int $debtorId): int
+    private function insertLoan(int $debtorId, string $type = 'monthly'): int
     {
         return DB::table('loans')->insertGetId([
             'debtor_id' => $debtorId,
-            'type' => 'monthly',
+            'type' => $type,
             'principal' => 12000,
             'terms' => 12,
             'interest_rate' => 12,
