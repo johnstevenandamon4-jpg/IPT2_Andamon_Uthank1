@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Loan;
 use App\Models\Payment;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\View\View;
 
 class LoanController extends Controller
@@ -21,14 +22,15 @@ class LoanController extends Controller
     {
         $loan->load('debtor');
 
-        $forThisLoan = fn ($q) => $q->whereHas(
+        $allocatedToLoan = static fn (Builder $query): Builder => $query->whereHas(
             'paymentSchedule',
-            fn ($s) => $s->where('loan_id', $loan->id)
+            static fn (Builder $scheduleQuery): Builder => $scheduleQuery->where('loan_id', $loan->id)
         );
 
-        $payments = Payment::whereHas('paidPaymentSchedules', $forThisLoan)
-            ->withSum(['paidPaymentSchedules as loan_amount' => $forThisLoan], 'amount')
+        $payments = Payment::whereHas('paidPaymentSchedules', $allocatedToLoan)
+            ->withSum(['paidPaymentSchedules as loan_amount' => $allocatedToLoan], 'amount')
             ->orderBy('paid_at')
+            ->orderBy('id')
             ->get();
 
         return view('loans.show', compact('loan', 'payments'));
