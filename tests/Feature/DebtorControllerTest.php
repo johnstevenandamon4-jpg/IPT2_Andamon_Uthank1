@@ -74,6 +74,35 @@ class DebtorControllerTest extends TestCase
             ->assertSee(route('loans.show', $loanId));
     }
 
+    public function test_guests_can_filter_a_debtors_loans_by_type(): void
+    {
+        $this->withoutVite();
+        $debtorId = $this->insertDebtor();
+        $monthlyLoanId = $this->insertLoan($debtorId);
+        $weeklyLoanId = $this->insertLoan($debtorId, 'weekly');
+
+        $this->get(route('debtors.show', ['debtor' => $debtorId, 'type' => 'weekly']))
+            ->assertOk()
+            ->assertSeeText('Weekly')
+            ->assertSee('value="weekly" selected', false)
+            ->assertSee(route('loans.show', $weeklyLoanId))
+            ->assertDontSee(route('loans.show', $monthlyLoanId));
+    }
+
+    public function test_guests_are_redirected_when_filtering_debtors_loans_by_an_invalid_type(): void
+    {
+        $this->withoutVite();
+        $debtorId = $this->insertDebtor();
+        $debtorUrl = route('debtors.show', $debtorId);
+
+        $this->from($debtorUrl)
+            ->get(route('debtors.show', ['debtor' => $debtorId, 'type' => 'invalid']))
+            ->assertRedirect($debtorUrl)
+            ->assertSessionHasErrors([
+                'type' => 'The selected type is invalid.',
+            ]);
+    }
+
     public function test_the_view_page_returns_not_found_for_a_missing_debtor(): void
     {
         $this->get(route('debtors.show', 1))->assertNotFound();
@@ -96,11 +125,11 @@ class DebtorControllerTest extends TestCase
         ]);
     }
 
-    private function insertLoan(int $debtorId): int
+    private function insertLoan(int $debtorId, string $type = 'monthly'): int
     {
         return DB::table('loans')->insertGetId([
             'debtor_id' => $debtorId,
-            'type' => 'monthly',
+            'type' => $type,
             'principal' => 12000,
             'terms' => 12,
             'interest_rate' => 12,

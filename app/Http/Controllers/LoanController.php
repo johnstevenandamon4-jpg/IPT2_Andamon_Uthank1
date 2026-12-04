@@ -11,16 +11,10 @@ use Illuminate\View\View;
 
 class LoanController extends Controller
 {
-    private const LOAN_TYPES = [
-        'monthly' => 'Monthly',
-        'weekly' => 'Weekly',
-        'daily' => 'Daily',
-    ];
-
     public function index(Request $request): View
     {
         $validated = $request->validate([
-            'type' => ['nullable', Rule::in(array_keys(self::LOAN_TYPES))],
+            'type' => ['nullable', Rule::in(array_keys(Loan::TYPES))],
         ]);
         $type = $validated['type'] ?? null;
 
@@ -33,7 +27,7 @@ class LoanController extends Controller
         return view('loans.index', [
             'loans' => $loans,
             'type' => $type,
-            'loanTypes' => self::LOAN_TYPES,
+            'loanTypes' => Loan::TYPES,
         ]);
     }
 

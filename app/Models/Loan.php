@@ -8,6 +8,12 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Loan extends Model
 {
+    public const TYPES = [
+        'monthly' => 'Monthly',
+        'weekly' => 'Weekly',
+        'daily' => 'Daily',
+    ];
+
     protected function casts(): array
     {
         return [
@@ -27,7 +33,8 @@ class Loan extends Model
         return $this->hasMany(PaymentSchedule::class);
     }
 
-    public function getBalanceAttribute() { //balance
+    public function getBalanceAttribute()
+    {
         return $this->paymentSchedules->sum('balance');
     }
 }
