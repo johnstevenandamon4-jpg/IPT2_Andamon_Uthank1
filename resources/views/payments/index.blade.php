@@ -1,15 +1,15 @@
-<x-layouts.app title="Daily Payment Log">
+<x-layouts.app title="Daily Collection">
     <div class="flex flex-col gap-5">
         <div>
-            <h1 class="text-3xl font-semibold tracking-tight sm:text-4xl">Daily Payment Log</h1>
+            <h1 class="text-3xl font-semibold tracking-tight sm:text-4xl">Daily Collection</h1>
             <p class="mt-2 text-sm text-stone-600 dark:text-stone-400">
-                View payments received on a selected date and the installments they cover.
+                View collections received on a selected date and the installments they cover.
             </p>
         </div>
 
-        <form method="GET" action="{{ route('payments.index') }}" class="flex flex-wrap items-end justify-end gap-3">
+        <form method="GET" action="{{ route('daily-collection.index') }}" class="flex flex-wrap items-end justify-end gap-3">
             <div class="flex flex-col gap-1">
-                <label for="date" class="text-sm font-medium text-stone-700 dark:text-stone-300">Payment date</label>
+                <label for="date" class="text-sm font-medium text-stone-700 dark:text-stone-300">Collection date</label>
                 <input id="date" name="date" type="date" value="{{ old('date', $date) }}"
                     class="rounded-md border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100">
                 @error('date')
@@ -24,21 +24,21 @@
 
         @if ($date === null)
             <p class="rounded-xl border border-stone-200 bg-white px-5 py-8 text-center text-stone-600 dark:border-stone-800 dark:bg-stone-900 dark:text-stone-400">
-                Choose a date to see the payments received that day.
+                Choose a date to see collections received that day.
             </p>
         @elseif ($payments->isEmpty())
             <p class="rounded-xl border border-stone-200 bg-white px-5 py-8 text-center text-stone-600 dark:border-stone-800 dark:bg-stone-900 dark:text-stone-400">
-                No payments were received on this date.
+                No collections were recorded on this date.
             </p>
         @else
             <p class="text-sm text-stone-600 dark:text-stone-400">
-                {{ number_format($payments->total()) }} {{ Str::plural('payment receipt', $payments->total()) }}
+                {{ number_format($payments->total()) }} {{ Str::plural('collection', $payments->total()) }}
                 for {{ \Illuminate\Support\Carbon::parse($date)->format('M j, Y') }}.
             </p>
 
             <div class="overflow-x-auto rounded-xl border border-stone-200 bg-white dark:border-stone-800 dark:bg-stone-900">
                 <table class="w-full whitespace-nowrap text-left text-sm">
-                    <caption class="sr-only">Payments received on {{ $date }}</caption>
+                    <caption class="sr-only">Collections received on {{ $date }}</caption>
                     <thead class="border-b border-stone-200 bg-stone-50 text-stone-700 dark:border-stone-800 dark:bg-stone-900 dark:text-stone-300">
                         <tr>
                             <th scope="col" class="px-5 py-3 font-semibold">Time</th>

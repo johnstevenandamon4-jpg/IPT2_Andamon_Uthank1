@@ -26,10 +26,10 @@
                         class="inline-flex rounded-lg px-4 py-2 text-sm font-semibold hover:bg-white/15 aria-[current=page]:bg-white/10">
                         Loans
                     </a>
-                    <a href="{{ route('payments.index') }}"
-                        @if (request()->routeIs('payments.*')) aria-current="page" @endif
+                    <a href="{{ route('daily-collection.index') }}"
+                        @if (request()->routeIs('daily-collection.*')) aria-current="page" @endif
                         class="inline-flex rounded-lg px-4 py-2 text-sm font-semibold hover:bg-white/15 aria-[current=page]:bg-white/10">
-                        Payments
+                        Daily Collection
                     </a>
                 </nav>
             </div>

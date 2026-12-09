@@ -34,15 +34,16 @@ class PaymentControllerTest extends TestCase
         $outOfDayScheduleId = $this->insertSchedule($firstLoanId, '2026-06-06', '0.00');
         $this->insertAllocation($outOfDayPaymentId, $outOfDayScheduleId, '600.00');
 
-        $this->get(route('payments.index', ['date' => '2026-06-05']))
+        $this->get(route('daily-collection.index', ['date' => '2026-06-05']))
             ->assertOk()
             ->assertViewIs('payments.index')
+            ->assertSeeText('Daily Collection')
             ->assertSeeText('Time')
             ->assertSeeText('Loan ID')
             ->assertSeeText('Debtor')
             ->assertSeeText('Amount')
             ->assertSeeText('Payment Allocation')
-            ->assertSeeText('3 payment receipts for Jun 5, 2026.')
+            ->assertSeeText('3 collections for Jun 5, 2026.')
             ->assertSeeText('09:05:55')
             ->assertSeeText('11:10:00')
             ->assertSeeText((string) $firstLoanId)
@@ -65,27 +66,27 @@ class PaymentControllerTest extends TestCase
     {
         $this->withoutVite();
 
-        $this->get(route('payments.index'))
+        $this->get(route('daily-collection.index'))
             ->assertOk()
-            ->assertSeeText('Choose a date to see the payments received that day.');
+            ->assertSeeText('Choose a date to see collections received that day.');
     }
 
     public function test_guests_see_an_empty_state_when_no_payments_were_received_on_a_date(): void
     {
         $this->withoutVite();
 
-        $this->get(route('payments.index', ['date' => '2026-06-05']))
+        $this->get(route('daily-collection.index', ['date' => '2026-06-05']))
             ->assertOk()
-            ->assertSeeText('No payments were received on this date.');
+            ->assertSeeText('No collections were recorded on this date.');
     }
 
     public function test_guests_are_redirected_when_the_selected_date_is_invalid(): void
     {
         $this->withoutVite();
-        $paymentsUrl = route('payments.index');
+        $paymentsUrl = route('daily-collection.index');
 
         $this->from($paymentsUrl)
-            ->get(route('payments.index', ['date' => 'not-a-date']))
+            ->get(route('daily-collection.index', ['date' => 'not-a-date']))
             ->assertRedirect($paymentsUrl)
             ->assertSessionHasErrors([
                 'date' => 'Choose a valid date.',

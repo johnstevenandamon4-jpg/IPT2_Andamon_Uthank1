@@ -15,4 +15,4 @@ Route::get('/debtor/{debtor}', [DebtorController::class, 'show'])->name('debtors
 Route::get('/loans', [LoanController::class, 'index'])->name('loans.index');
 Route::get('/loans/{loan}', [LoanController::class, 'show'])->name('loans.show');
 
-Route::get('/payments', [PaymentController::class, 'index'])->name('payments.index');
+Route::get('/daily-collection', [PaymentController::class, 'index'])->name('daily-collection.index');
