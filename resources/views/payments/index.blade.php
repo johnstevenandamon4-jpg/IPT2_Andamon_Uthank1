@@ -1,100 +1,74 @@
-<x-layouts.app title="Daily Collection">
-    <div class="flex flex-col gap-5">
-        <div>
-            <h1 class="text-3xl font-semibold tracking-tight sm:text-4xl">Daily Collection</h1>
-            <p class="mt-2 text-sm text-stone-600 dark:text-stone-400">
-                View collections received on a selected date and the installments they cover.
-            </p>
-        </div>
+<x-layouts.app title="Daily Collection Report">
+    @php
+        // 3000.00 shows as 3000, while 1250.50 keeps its centavos.
+        $money = fn ($value) => str_replace('.00', '', number_format((float) $value, 2, '.', ''));
+    @endphp
 
-        <form method="GET" action="{{ route('daily-collection.index') }}" class="flex flex-wrap items-end justify-end gap-3">
+    <div class="flex flex-col gap-5">
+        <h1 class="text-3xl font-semibold tracking-tight">Daily Collection Report</h1>
+
+        <form method="GET" action="{{ route('daily-collection.index') }}" class="flex flex-wrap items-end gap-3">
             <div class="flex flex-col gap-1">
-                <label for="date" class="text-sm font-medium text-stone-700 dark:text-stone-300">Collection date</label>
-                <input id="date" name="date" type="date" value="{{ old('date', $date) }}"
+                <label for="date" class="text-sm font-medium">Date</label>
+                <input id="date" name="date" type="date" value="{{ old('date', $date) }}" required
                     class="rounded-md border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100">
-                @error('date')
-                    <p class="text-sm text-red-600 dark:text-red-400">{{ $message }}</p>
-                @enderror
             </div>
             <button type="submit"
-                class="rounded-md bg-teal-700 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-800 dark:bg-teal-600 dark:hover:bg-teal-500">
-                Go
+                class="rounded-md bg-teal-700 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-800">
+                Generate
             </button>
         </form>
 
-        @if ($date === null)
-            <p class="rounded-xl border border-stone-200 bg-white px-5 py-8 text-center text-stone-600 dark:border-stone-800 dark:bg-stone-900 dark:text-stone-400">
-                Choose a date to see collections received that day.
-            </p>
-        @elseif ($payments->isEmpty())
-            <p class="rounded-xl border border-stone-200 bg-white px-5 py-8 text-center text-stone-600 dark:border-stone-800 dark:bg-stone-900 dark:text-stone-400">
-                No collections were recorded on this date.
-            </p>
-        @else
-            <p class="text-sm text-stone-600 dark:text-stone-400">
-                {{ number_format($payments->total()) }} {{ Str::plural('collection', $payments->total()) }}
-                for {{ \Illuminate\Support\Carbon::parse($date)->format('M j, Y') }}.
-            </p>
+        @error('date')
+            <p class="text-sm text-red-600 dark:text-red-400">{{ $message }}</p>
+        @enderror
 
-            <div class="overflow-x-auto rounded-xl border border-stone-200 bg-white dark:border-stone-800 dark:bg-stone-900">
-                <table class="w-full whitespace-nowrap text-left text-sm">
-                    <caption class="sr-only">Collections received on {{ $date }}</caption>
-                    <thead class="border-b border-stone-200 bg-stone-50 text-stone-700 dark:border-stone-800 dark:bg-stone-900 dark:text-stone-300">
-                        <tr>
-                            <th scope="col" class="px-5 py-3 font-semibold">Time</th>
-                            <th scope="col" class="px-5 py-3 font-semibold">Loan ID</th>
-                            <th scope="col" class="px-5 py-3 font-semibold">Debtor</th>
-                            <th scope="col" class="px-5 py-3 text-right font-semibold">Amount</th>
-                            <th scope="col" class="px-5 py-3 font-semibold">Payment Allocation</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-stone-200 dark:divide-stone-800">
-                        @foreach ($payments as $payment)
-                            @php($allocationsByLoan = $payment->paidPaymentSchedules->groupBy(fn ($allocation) => $allocation->paymentSchedule->loan_id))
+        @if ($payments !== null)
+            @if ($payments->isEmpty())
+                <p>No payments were received on this date.</p>
+            @else
+                <div class="overflow-x-auto">
+                    <table class="border-collapse bg-white text-left text-sm dark:bg-stone-900">
+                        <thead>
+                            <tr>
+                                @foreach (['TIME', 'DEBTOR NAME', 'AMOUNT', 'PAYMENT ALLOCATION'] as $heading)
+                                    <th scope="col" class="border border-stone-400 px-3 py-2 font-semibold">{{ $heading }}</th>
+                                @endforeach
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach ($payments as $payment)
+                                @php
+                                    $allocations = $payment->paidPaymentSchedules
+                                        ->sortBy(fn ($allocation) => $allocation->paymentSchedule->date);
 
-                            @forelse ($allocationsByLoan as $allocations)
-                                @php($loan = $allocations->first()->paymentSchedule->loan)
-                                <tr class="align-top hover:bg-stone-50 dark:hover:bg-stone-800/50">
-                                    <td class="px-5 py-4 tabular-nums">{{ $payment->paid_at->format('H:i:s') }}</td>
-                                    <td class="px-5 py-4 tabular-nums">{{ $loan->id }}</td>
-                                    <td class="px-5 py-4">{{ $loan->debtor->fname }} {{ $loan->debtor->lname }}</td>
-                                    <td class="px-5 py-4 text-right tabular-nums">₱{{ number_format($allocations->sum('amount'), 2) }}</td>
-                                    <td class="min-w-96 px-5 py-4">
-                                        <p class="mb-2 font-semibold">Receipt #{{ $payment->receipt_no }}</p>
-                                        <ul class="flex flex-col gap-2">
-                                            @foreach ($allocations as $allocation)
-                                                <li class="flex flex-wrap gap-x-3 gap-y-1 text-stone-700 dark:text-stone-300">
-                                                    <span>Installment #{{ $allocation->paymentSchedule->id }}</span>
-                                                    <span>Due {{ $allocation->paymentSchedule->date->format('M j, Y') }}</span>
-                                                    <span>Paid ₱{{ number_format($allocation->amount, 2) }}</span>
-                                                    @if ($allocation->paymentSchedule->balance !== null)
-                                                        <span>Balance ₱{{ number_format($allocation->paymentSchedule->balance, 2) }}</span>
-                                                    @else
-                                                        <span>Balance unavailable</span>
-                                                    @endif
-                                                </li>
-                                            @endforeach
-                                        </ul>
+                                    $names = $allocations
+                                        ->map(fn ($allocation) => $allocation->paymentSchedule->loan->debtor)
+                                        ->unique('id')
+                                        ->map(fn ($debtor) => $debtor->fname.' '.$debtor->lname)
+                                        ->join(', ') ?: $payment->payor;
+                                @endphp
+                                <tr>
+                                    <td class="whitespace-nowrap border border-stone-400 px-3 py-2">{{ $payment->paid_at->format('g:i A') }}</td>
+                                    <td class="border border-stone-400 px-3 py-2">{{ Str::upper($names) }}</td>
+                                    <td class="border border-stone-400 px-3 py-2">{{ $money($payment->amount) }}</td>
+                                    <td class="whitespace-nowrap border border-stone-400 px-3 py-2">
+                                        @forelse ($allocations as $allocation)
+                                            <div>
+                                                {{ $allocation->paymentSchedule->date->format('M Y') }}
+                                                {{ $money($allocation->amount) }}
+                                                Bal: {{ $allocation->paymentSchedule->balance === null ? '--' : $money($allocation->paymentSchedule->balance) }}
+                                            </div>
+                                        @empty
+                                            Not allocated
+                                        @endforelse
                                     </td>
                                 </tr>
-                            @empty
-                                <tr class="align-top hover:bg-stone-50 dark:hover:bg-stone-800/50">
-                                    <td class="px-5 py-4 tabular-nums">{{ $payment->paid_at->format('H:i:s') }}</td>
-                                    <td class="px-5 py-4">--</td>
-                                    <td class="px-5 py-4">--</td>
-                                    <td class="px-5 py-4 text-right tabular-nums">₱{{ number_format($payment->amount, 2) }}</td>
-                                    <td class="px-5 py-4">
-                                        <p class="font-semibold">Receipt #{{ $payment->receipt_no }}</p>
-                                        <p class="mt-1 text-stone-600 dark:text-stone-400">Not allocated</p>
-                                    </td>
-                                </tr>
-                            @endforelse
-                        @endforeach
-                    </tbody>
-                </table>
-            </div>
-
-            {{ $payments->links() }}
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            @endif
         @endif
     </div>
 </x-layouts.app>

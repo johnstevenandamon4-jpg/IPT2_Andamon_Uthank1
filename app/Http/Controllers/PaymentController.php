@@ -25,8 +25,7 @@ class PaymentController extends Controller
                 ->with('paidPaymentSchedules.paymentSchedule.loan.debtor')
                 ->orderBy('paid_at')
                 ->orderBy('id')
-                ->paginate(25)
-                ->withQueryString();
+                ->get();
         }
 
         return view('payments.index', [

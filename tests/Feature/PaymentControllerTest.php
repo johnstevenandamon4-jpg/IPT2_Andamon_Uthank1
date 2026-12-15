@@ -37,38 +37,25 @@ class PaymentControllerTest extends TestCase
         $this->get(route('daily-collection.index', ['date' => '2026-06-05']))
             ->assertOk()
             ->assertViewIs('payments.index')
-            ->assertSeeText('Daily Collection')
-            ->assertSeeText('Time')
-            ->assertSeeText('Loan ID')
-            ->assertSeeText('Debtor')
-            ->assertSeeText('Amount')
-            ->assertSeeText('Payment Allocation')
-            ->assertSeeText('3 collections for Jun 5, 2026.')
-            ->assertSeeText('09:05:55')
-            ->assertSeeText('11:10:00')
-            ->assertSeeText((string) $firstLoanId)
-            ->assertSeeText((string) $secondLoanId)
-            ->assertSeeText('Ana Reyes')
-            ->assertSeeText('Ben Reyes')
-            ->assertSeeText('₱5,000.00')
-            ->assertSeeText('₱1,000.00')
-            ->assertSeeText('₱75.00')
-            ->assertSeeText('Receipt #3345')
-            ->assertSeeText('Receipt #3346')
-            ->assertSeeText('Receipt #3347')
-            ->assertSeeText('Aug 5, 2026')
-            ->assertSeeText('₱1,300.00')
+            ->assertSeeText('Daily Collection Report')
+            ->assertSeeText('Generate')
+            ->assertSeeTextInOrder(['TIME', 'DEBTOR NAME', 'AMOUNT', 'PAYMENT ALLOCATION'])
+            ->assertSeeTextInOrder(['9:05 AM', 'ANA REYES', '5000', 'Jun 2026', '2100', 'Bal: 0'])
+            ->assertSeeTextInOrder(['Aug 2026', '800', 'Bal: 1300'])
+            ->assertSeeTextInOrder(['11:10 AM', 'BEN REYES', '1000'])
             ->assertSeeText('Not allocated')
-            ->assertDontSeeText('Receipt #3348');
+            ->assertDontSeeText('Bal: 600')
+            ->assertDontSeeText('9:00 AM');
     }
 
-    public function test_guests_are_prompted_to_choose_a_date_before_payments_are_shown(): void
+    public function test_no_report_is_shown_before_a_date_is_generated(): void
     {
         $this->withoutVite();
 
         $this->get(route('daily-collection.index'))
             ->assertOk()
-            ->assertSeeText('Choose a date to see collections received that day.');
+            ->assertSeeText('Generate')
+            ->assertDontSeeText('PAYMENT ALLOCATION');
     }
 
     public function test_guests_see_an_empty_state_when_no_payments_were_received_on_a_date(): void
@@ -77,7 +64,7 @@ class PaymentControllerTest extends TestCase
 
         $this->get(route('daily-collection.index', ['date' => '2026-06-05']))
             ->assertOk()
-            ->assertSeeText('No collections were recorded on this date.');
+            ->assertSeeText('No payments were received on this date.');
     }
 
     public function test_guests_are_redirected_when_the_selected_date_is_invalid(): void
